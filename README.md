@@ -1,5 +1,8 @@
 # Employee Management · Atelier Blazor
 
+🎬 **Vidéo de démonstration (avec voix) :** https://drive.google.com/file/d/1BKa2YYqzQc_Brqu4-9Uv2q9ZGmONZy62/view?usp=sharing
+
+> Lancement vérifié : `dotnet run --project EmployeeManagement.Api --launch-profile http`, puis ouvrir http://localhost:5174 (le profil `http` démarre en environnement Development, nécessaire pour servir le client Blazor en local).
 Solution créée à partir de zéro pour l'atelier 10. Le client est une application Blazor WebAssembly ; l'API ASP.NET Core héberge le client et fournit les données. Les modèles sont partagés et le client utilise uniquement HttpClient et les services, jamais la base de données directement.
 
 ## Prérequis
