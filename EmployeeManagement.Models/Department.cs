@@ -1,8 +1,7 @@
-namespace EmployeeManagement.Models
+using System.ComponentModel.DataAnnotations;
+namespace EmployeeManagement.Models;
+public class Department
 {
-    public class Department
-    {
-        public int DepartmentId { get; set; }
-        public string DepartmentName { get; set; }
-    }
+    public int DepartmentId { get; set; }
+    [Required, StringLength(100)] public string DepartmentName { get; set; } = "";
 }

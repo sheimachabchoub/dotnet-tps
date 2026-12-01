@@ -1,0 +1,11 @@
+@page "/departments"
+@inject IDepartmentService Api
+<PageTitle>Departments</PageTitle>
+<div class="page-head"><div><div class="eyebrow">YOUR WORKSPACE <span>✦</span></div><h1>Departments</h1><p>Give your people a place to belong.</p></div></div>
+<section class="panel dept-panel"><div class="panel-header"><div><div class="eyebrow">ORGANIZE YOUR TEAM</div><h2>All departments <span class="count">@departments.Count</span></h2><p>Create a department before adding an employee.</p></div></div>
+@if (!string.IsNullOrEmpty(error)) { <div class="notice error" role="alert">@error</div> } @if (!string.IsNullOrEmpty(message)) { <div class="notice success" role="status">@message</div> }
+<EditForm Model="department" OnValidSubmit="Add"><DataAnnotationsValidator/><div class="department-form"><label>Department name<InputText @bind-Value="department.DepartmentName" placeholder="e.g. Design"/><ValidationMessage For="() => department.DepartmentName"/></label><button class="button primary" disabled="@saving">@(saving ? "Adding..." : "+ Add department")</button></div></EditForm>
+@if (loading) { <div class="empty">Loading departments…</div> } else if (departments.Count == 0) { <div class="empty"><div class="empty-icon">◇</div><h3>No departments yet</h3><p>Add your first department above to get started.</p></div> } else { <div class="department-list">@foreach (var d in departments) { <div><span class="dept-icon">◇</span><strong>@d.DepartmentName</strong><small>#@d.DepartmentId.ToString("D3")</small></div> }</div> }</section>
+@code { private List<Department> departments = []; private Department department = new(); private bool saving, loading = true; private string error = "", message = "";
+protected override async Task OnInitializedAsync() { try { departments = await Api.GetDepartments(); } catch (Exception ex) { error = $"Could not load departments. {ex.Message}"; } finally { loading = false; } }
+private async Task Add() { if (saving) return; saving = true; error = ""; message = ""; try { await Api.CreateDepartment(department); department = new(); departments = await Api.GetDepartments(); message = "Department added successfully."; } catch (Exception ex) { error = $"Could not add department. {ex.Message}"; } finally { saving = false; } } }

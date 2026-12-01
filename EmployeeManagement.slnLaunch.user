@@ -1,0 +1,15 @@
+[
+  {
+    "Name": "Nouveau profil",
+    "Projects": [
+      {
+        "Path": "EmployeeManagement.Web\\EmployeeManagement.Web.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "EmployeeManagement.Api\\EmployeeManagement.Api.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]

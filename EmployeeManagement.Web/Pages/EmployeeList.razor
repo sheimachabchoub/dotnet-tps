@@ -1,28 +1,36 @@
+@page "/"
 @page "/EmployeeList"
-@inherits EmployeeListBase
-
-<h3>Employee List</h3>
-
-@if (Employees == null || !Employees.Any())
-{
-    <p><em>Loading...</em></p>
-}
-else
-{
-    <div class="card-group">
-        @foreach (var employee in Employees)
-        {
-            <div class="card m-3" style="min-width:18rem; max-width:30.5%;">
-                <div class="card-header">
-                    <h3>@employee.FirstName @employee.LastName</h3>
-                </div>
-                <img class="card-img-top imageThumbnail" src="@employee.PhotoPath" />
-                <div class="card-footer text-center">
-                    <a href="@($"EmployeeDetails/{employee.EmployeeId}")" class="btn btn-primary m-1">View</a>
-                    <a href="@($"editemployee/{employee.EmployeeId}")" class="btn btn-primary m-1">Edit</a>
-                    <a href="@($"deleteemployee/{employee.EmployeeId}")" class="btn btn-primary m-1">Delete</a>
-                </div>
-            </div>
-        }
-    </div>
+@inject IEmployeeService EmployeesApi
+@inject IDepartmentService DepartmentsApi
+<PageTitle>Employee Management</PageTitle>
+<div class="page-head"><div><div class="eyebrow">YOUR PEOPLE, ALL IN ONE PLACE <span>✦</span></div><h1>Employee Management</h1><p>Welcome back! Here’s a little overview of your team.</p></div><button class="button primary" @onclick="OpenAdd"><span>＋</span> Add Employee</button></div>
+<div class="welcome"><div><div class="welcome-tag">✦ &nbsp; A HAPPIER WORKSPACE</div><h2>Good things grow together.</h2><p>Keep your people organized and make room for great work.</p><a href="/departments">Manage departments <span>↗</span></a></div><div class="welcome-art" aria-hidden="true"><div class="art-orbit">✦<div class="art-card"><span>✿</span><i>PEOPLE FIRST</i></div></div></div></div>
+<div class="stats"><div class="stat"><div class="stat-icon">♧</div><div><span>Total employees</span><strong>@employees.Count</strong></div><small>YOUR TEAM</small></div><div class="stat"><div class="stat-icon alt">◇</div><div><span>Departments</span><strong>@departments.Count</strong></div><small>YOUR WORKSPACE</small></div></div>
+<section class="panel"><div class="panel-header"><div><div class="eyebrow">THE PEOPLE DIRECTORY</div><h2>All employees <span class="count">@employees.Count</span></h2><p>Get to know the people behind your workspace.</p></div><div class="search"><span>⌕</span><input aria-label="Search employees" placeholder="Search employees..." @bind="search" @bind:event="oninput" /></div></div>
+@if (!string.IsNullOrEmpty(message)) { <div class="notice success" role="status">@message</div> }
+@if (!string.IsNullOrEmpty(error)) { <div class="notice error" role="alert">@error <button class="link" @onclick="Load">Retry</button></div> }
+@if (loading) { <div class="empty">Loading your people…</div> }
+else if (!Filtered.Any()) { <div class="empty"><div class="empty-icon">✿</div><h3>@(employees.Count == 0 ? "Your people space is ready" : "No employees found")</h3><p>@(employees.Count == 0 ? "Start by adding your first employee when you’re ready." : "Try a different search term.")</p>@if (employees.Count == 0) { <button class="button secondary" @onclick="OpenAdd">＋ Add your first employee</button> }</div> }
+else { <div class="table-wrap"><table><thead><tr><th>EMPLOYEE</th><th>ID</th><th>DATE OF BIRTH</th><th>GENDER</th><th>DEPARTMENT</th><th>ACTIONS</th></tr></thead><tbody>@foreach (var e in Filtered) { <tr><td><div class="person"><div class="avatar">@if (!string.IsNullOrWhiteSpace(e.PhotoPath)) { <img src="@e.PhotoPath" alt="" /> } else { @Initials(e) }</div><div><strong>@e.FirstName @e.LastName</strong><small>@e.Email</small></div></div></td><td class="muted">#@e.EmployeeId.ToString("D3")</td><td>@e.DateOfBirth?.ToString("MMM dd, yyyy")</td><td>@e.Gender</td><td><span class="pill">@(e.Department?.DepartmentName ?? departments.FirstOrDefault(d => d.DepartmentId == e.DepartmentId)?.DepartmentName ?? "—")</span></td><td><div class="actions"><button @onclick="() => View(e.EmployeeId)">View</button><button @onclick="() => Edit(e.EmployeeId)">Edit</button><button class="danger-link" @onclick="() => deleting = e">Delete</button></div></td></tr> }</tbody></table></div> }
+<div class="panel-footer"><span>Showing @Filtered.Count() of @employees.Count employees</span><span>Made for people, with care <span class="purple">✳</span></span></div></section>
+@if (formOpen) { <div class="overlay" @onclick="CloseForm"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="form-title" @onclick:stopPropagation="true"><div class="modal-header"><div><div class="eyebrow">PEOPLE DIRECTORY</div><h2 id="form-title">@(editing ? "Edit employee" : "Add an employee")</h2><p>@(editing ? "Update their details below." : "A new face for your workspace ✨")</p></div><button class="close" aria-label="Close" @onclick="CloseForm">×</button></div>
+@if (!string.IsNullOrEmpty(formError)) { <div class="notice error" role="alert">@formError</div> }
+@if (departments.Count == 0) { <div class="notice">Add a department first so you can assign your employee. <a href="/departments">Manage departments →</a></div> }
+<EditForm Model="model" OnValidSubmit="Save"><DataAnnotationsValidator/><ValidationSummary/><div class="form-grid"><label>First name<InputText @bind-Value="model.FirstName" placeholder="First name"/><ValidationMessage For="() => model.FirstName"/></label><label>Last name<InputText @bind-Value="model.LastName" placeholder="Last name"/><ValidationMessage For="() => model.LastName"/></label><label class="full">Email address<InputText @bind-Value="model.Email" type="email" placeholder="name@example.com"/><ValidationMessage For="() => model.Email"/></label><label>Date of birth<InputDate @bind-Value="model.DateOfBirth" max="@DateTime.Today.ToString("yyyy-MM-dd")"/><ValidationMessage For="() => model.DateOfBirth"/></label><label>Gender<InputSelect @bind-Value="model.Gender"><option value="">Select gender</option>@foreach (var g in Enum.GetValues<Gender>()) { <option value="@g">@g</option> }</InputSelect><ValidationMessage For="() => model.Gender"/></label><label class="full">Department<InputSelect @bind-Value="model.DepartmentId"><option value="0">Select a department</option>@foreach (var d in departments) { <option value="@d.DepartmentId">@d.DepartmentName</option> }</InputSelect><ValidationMessage For="() => model.DepartmentId"/></label><label class="full">Photo URL <span class="optional">OPTIONAL</span><InputText @bind-Value="model.PhotoPath" placeholder="https://..."/><ValidationMessage For="() => model.PhotoPath"/></label></div><div class="modal-actions"><button type="button" class="button secondary" @onclick="CloseForm">Cancel</button><button type="submit" class="button primary" disabled="@(saving || departments.Count == 0)">@(saving ? "Saving..." : "Save Employee")</button></div></EditForm></div></div> }
+@if (detail is not null) { <div class="overlay" @onclick="() => detail = null"><div class="modal small-modal" role="dialog" aria-modal="true" aria-labelledby="detail-title" @onclick:stopPropagation="true"><div class="modal-header"><div><div class="eyebrow">EMPLOYEE PROFILE</div><h2 id="detail-title">Employee details</h2></div><button class="close" aria-label="Close" @onclick="() => detail = null">×</button></div><div class="detail-person"><div class="avatar large">@if (!string.IsNullOrWhiteSpace(detail.PhotoPath)) { <img src="@detail.PhotoPath" alt=""/> } else { @Initials(detail) }</div><div><h3>@detail.FirstName @detail.LastName</h3><span>@detail.Email</span></div></div><div class="detail-grid"><div><small>EMPLOYEE ID</small><strong>#@detail.EmployeeId.ToString("D3")</strong></div><div><small>DEPARTMENT</small><strong>@(detail.Department?.DepartmentName ?? "—")</strong></div><div><small>DATE OF BIRTH</small><strong>@detail.DateOfBirth?.ToString("MMM dd, yyyy")</strong></div><div><small>GENDER</small><strong>@detail.Gender</strong></div></div><div class="modal-actions"><button class="button secondary" @onclick="() => detail = null">Close</button><button class="button primary" @onclick="() => EditFromDetail()">Edit employee</button></div></div></div> }
+@if (deleting is not null) { <div class="overlay"><div class="modal small-modal" role="dialog" aria-modal="true" aria-labelledby="delete-title"><div class="eyebrow">PLEASE CONFIRM</div><h2 id="delete-title">Remove employee?</h2><p>Are you sure you want to delete <strong>@deleting.FirstName @deleting.LastName</strong>? This action cannot be undone.</p>@if (!string.IsNullOrEmpty(deleteError)) { <div class="notice error" role="alert">@deleteError</div> }<div class="modal-actions"><button class="button secondary" @onclick="() => deleting = null">Cancel</button><button class="button danger" disabled="@saving" @onclick="Delete">@(saving ? "Deleting..." : "Yes, delete")</button></div></div></div> }
+@code {
+    private List<Employee> employees = []; private List<Department> departments = []; private Employee model = new(); private Employee? detail, deleting;
+    private string search = "", error = "", message = "", formError = "", deleteError = ""; private bool loading = true, formOpen, editing, saving;
+    private IEnumerable<Employee> Filtered => employees.Where(e => string.IsNullOrWhiteSpace(search) || $"{e.FirstName} {e.LastName} {e.Email} {e.EmployeeId} {e.Department?.DepartmentName}".Contains(search.Trim(), StringComparison.OrdinalIgnoreCase));
+    protected override async Task OnInitializedAsync() => await Load();
+    private async Task Load() { loading = true; error = ""; try { employees = await EmployeesApi.GetEmployees(); departments = await DepartmentsApi.GetDepartments(); } catch (Exception ex) { error = $"Could not load workspace data. {ex.Message}"; } finally { loading = false; } }
+    private static string Initials(Employee e) => $"{e.FirstName.FirstOrDefault()}{e.LastName.FirstOrDefault()}".ToUpperInvariant();
+    private void OpenAdd() { model = new(); editing = false; formError = ""; message = ""; formOpen = true; }
+    private void CloseForm() { if (!saving) formOpen = false; }
+    private async Task View(int id) { try { detail = await EmployeesApi.GetEmployee(id); } catch (Exception ex) { error = $"Could not load employee. {ex.Message}"; } }
+    private async Task Edit(int id) { try { var item = await EmployeesApi.GetEmployee(id); if (item is null) throw new Exception("Employee not found."); item.Department = null; model = item; editing = true; formError = ""; message = ""; formOpen = true; } catch (Exception ex) { error = $"Could not load employee. {ex.Message}"; } }
+    private async Task EditFromDetail() { var id = detail!.EmployeeId; detail = null; await Edit(id); }
+    private async Task Save() { if (saving) return; formError = ""; if (model.DateOfBirth > DateTime.Today) { formError = "Date of birth cannot be in the future."; return; } saving = true; try { if (editing) await EmployeesApi.UpdateEmployee(model); else await EmployeesApi.CreateEmployee(model); formOpen = false; message = editing ? "Employee updated successfully." : "Employee added successfully."; await Load(); } catch (Exception ex) { formError = $"Could not save employee. {ex.Message}"; } finally { saving = false; } }
+    private async Task Delete() { if (deleting is null || saving) return; saving = true; deleteError = ""; try { await EmployeesApi.DeleteEmployee(deleting.EmployeeId); deleting = null; message = "Employee deleted successfully."; await Load(); } catch (Exception ex) { deleteError = $"Could not delete employee. {ex.Message}"; } finally { saving = false; } }
 }

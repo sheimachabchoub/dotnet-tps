@@ -1,25 +1,9 @@
-using EmployeeManagement.Models;
 using System.Net.Http.Json;
-
-namespace EmployeeManagement.Web.Services
+using EmployeeManagement.Models;
+namespace EmployeeManagement.Web.Services;
+public class DepartmentService(HttpClient http) : IDepartmentService
 {
-    public class DepartmentService : IDepartmentService
-    {
-        private readonly HttpClient httpClient;
-
-        public DepartmentService(HttpClient httpClient)
-        {
-            this.httpClient = httpClient;
-        }
-
-        public async Task<Department> GetDepartment(int id)
-        {
-            return await httpClient.GetFromJsonAsync<Department>($"api/departments/{id}");
-        }
-
-        public async Task<IEnumerable<Department>> GetDepartments()
-        {
-            return await httpClient.GetFromJsonAsync<Department[]>("api/departments");
-        }
-    }
+    public async Task<List<Department>> GetDepartments() => await http.GetFromJsonAsync<List<Department>>("api/departments") ?? [];
+    public Task<Department?> GetDepartment(int id) => http.GetFromJsonAsync<Department>($"api/departments/{id}");
+    public async Task CreateDepartment(Department department) { var r = await http.PostAsJsonAsync("api/departments", department); if (!r.IsSuccessStatusCode) throw new Exception($"API error ({(int)r.StatusCode}): {await r.Content.ReadAsStringAsync()}"); }
 }
